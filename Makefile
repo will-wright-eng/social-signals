@@ -23,6 +23,23 @@ analyze-repos: ## analyze user repos (usage: make analyze-repos dir=directory-na
 	fi
 	bash scripts/analyze-repo-file.sh "$(REPO_ROOT)/scripts/results/$(dir)/public_repo_urls.txt"
 
+#* Development
+install: ## install the project and dev tools
+	uv sync
+
+lint: ## check lint, formatting, types, and workflows
+	uv run ruff check
+	uv run ruff format --check
+	uv run ty check
+	uv run zizmor --persona=pedantic --min-severity=low --no-progress .
+
+format: ## fix lint and formatting
+	uv run ruff check --fix
+	uv run ruff format
+
+test: ## run tests
+	uv run pytest
+
 #* Cleaning
 pycache-remove: ## cleanup subcommand - pycache-remove
 	find . | grep -E "(__pycache__|\.pyc|\.pyo$$)" | xargs rm -rf
@@ -30,8 +47,8 @@ pycache-remove: ## cleanup subcommand - pycache-remove
 dsstore-remove: ## cleanup subcommand - dsstore-remove
 	find . | grep -E ".DS_Store" | xargs rm -rf
 
-mypycache-remove: ## cleanup subcommand - mypycache-remove
-	find . | grep -E ".mypy_cache" | xargs rm -rf
+ruffcache-remove: ## cleanup subcommand - ruffcache-remove
+	find . | grep -E ".ruff_cache" | xargs rm -rf
 
 ipynbcheckpoints-remove: ## cleanup subcommand - ipynbcheckpoints-remove
 	find . | grep -E ".ipynb_checkpoints" | xargs rm -rf
@@ -39,4 +56,4 @@ ipynbcheckpoints-remove: ## cleanup subcommand - ipynbcheckpoints-remove
 pytestcache-remove: ## cleanup subcommand - pytestcache-remove
 	find . | grep -E ".pytest_cache" | xargs rm -rf
 
-cleanup: pycache-remove dsstore-remove mypycache-remove ipynbcheckpoints-remove pytestcache-remove ## run all cleanup commands
+cleanup: pycache-remove dsstore-remove ruffcache-remove ipynbcheckpoints-remove pytestcache-remove ## run all cleanup commands

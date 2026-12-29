@@ -3,7 +3,7 @@
 ## Runtime/Version Management Tools
 
 | Tool | Languages | Key Features | Performance | Config Format | Caching | Remote Cache | Learning Curve | Best For |
-|------|-----------|--------------|-------------|---------------|---------|--------------|----------------|----------|
+| ------ | ----------- | -------------- | ------------- | --------------- | --------- | -------------- | ---------------- | ---------- |
 | **mise** | All via plugins | Fast (Rust), parallel installs, task runner built-in, env vars | Excellent | .mise.toml | Local | No | Low | Teams wanting modern asdf replacement |
 | **asdf** | All via plugins | Plugin ecosystem, shell integration, legacy version files | Good | .tool-versions | Local | No | Low | Teams with existing asdf setup |
 | **proto** | Multiple built-in | WASM plugins, built-in toolchain support | Excellent | .prototools | Local | No | Low | Teams wanting lightweight solution |
@@ -14,7 +14,7 @@
 ## Build Orchestration & Monorepo Tools
 
 | Tool | Languages | Key Features | Performance | Config Format | Caching | Remote Cache | Learning Curve | Best For |
-|------|-----------|--------------|-------------|---------------|---------|--------------|----------------|----------|
+| ------ | ----------- | -------------- | ------------- | --------------- | --------- | -------------- | ---------------- | ---------- |
 | **Nx** | Agnostic | Project graph, affected detection, generators, plugins | Excellent | nx.json + project.json | Local | Yes (Nx Cloud) | High | Large monorepos, enterprise teams |
 | **Turborepo** | Agnostic | Simple config, incremental builds, pipeline model | Excellent | turbo.json | Local | Yes (Vercel) | Low | Existing monorepos, simple orchestration |
 | **Bazel** | Agnostic | Hermetic builds, reproducible, Google-scale tested | Excellent | BUILD files | Local | Yes | Very High | Large orgs, complex dependencies |
@@ -27,7 +27,7 @@
 ## Task Runners & Build Tools
 
 | Tool | Languages | Key Features | Performance | Config Format | Caching | Remote Cache | Learning Curve | Best For |
-|------|-----------|--------------|-------------|---------------|---------|--------------|----------------|----------|
+| ------ | ----------- | -------------- | ------------- | --------------- | --------- | -------------- | ---------------- | ---------- |
 | **Just** | Agnostic | Make-like, no dependencies, shell commands | Excellent | Justfile | None | No | Very Low | Simple task automation |
 | **Task** | Agnostic | YAML config, built-in variables, includes | Very Good | Taskfile.yml | Output | No | Low | Teams preferring YAML |
 | **Make** | Agnostic | Universal, mature, dependency-based | Good | Makefile | File-based | No | Medium | Traditional builds, UNIX systems |
@@ -37,7 +37,7 @@
 ## Dependency Management Tools
 
 | Tool | Languages | Key Features | Performance | Config Format | Caching | Remote Cache | Learning Curve | Best For |
-|------|-----------|--------------|-------------|---------------|---------|--------------|----------------|----------|
+| ------ | ----------- | -------------- | ------------- | --------------- | --------- | -------------- | ---------------- | ---------- |
 | **Renovate** | Agnostic | Auto-updates, flexible config, monorepo support | N/A | renovate.json | N/A | N/A | Medium | Automated dependency updates |
 | **Dependabot** | Agnostic | GitHub native, simple setup, PR automation | N/A | .github/dependabot.yml | N/A | N/A | Low | GitHub-based projects |
 | **FOSSA** | Agnostic | License compliance, vulnerability scanning | N/A | .fossa.yml | N/A | N/A | Low | Compliance-focused orgs |
@@ -45,7 +45,7 @@
 ## Environment & Configuration Management
 
 | Tool | Languages | Key Features | Performance | Config Format | Caching | Remote Cache | Learning Curve | Best For |
-|------|-----------|--------------|-------------|---------------|---------|--------------|----------------|----------|
+| ------ | ----------- | -------------- | ------------- | --------------- | --------- | -------------- | ---------------- | ---------- |
 | **direnv** | Agnostic | Auto-load env vars, shell integration, .envrc files | Excellent | .envrc | None | No | Low | Per-project environments |
 | **dotenv** | Agnostic | Simple .env files, wide language support | Excellent | .env | None | No | Very Low | Simple env var management |
 | **Chamber** | Agnostic | AWS SSM/Secrets integration, secure storage | Good | CLI/JSON | None | No | Medium | AWS-based secrets |
@@ -54,7 +54,7 @@
 ## Development Environment Tools
 
 | Tool | Languages | Key Features | Performance | Config Format | Caching | Remote Cache | Learning Curve | Best For |
-|------|-----------|--------------|-------------|---------------|---------|--------------|----------------|----------|
+| ------ | ----------- | -------------- | ------------- | --------------- | --------- | -------------- | ---------------- | ---------- |
 | **Devbox** | Agnostic | Nix-based, reproducible, isolated shells | Good | devbox.json | Nix store | Yes (Cachix) | Medium | Reproducible dev environments |
 | **Flox** | Agnostic | Nix-based, shareable environments, declarative | Good | .flox/ | Nix store | Yes | Medium | Team environment sharing |
 | **devenv** | Agnostic | Nix-based, pre-commit integration, services | Good | devenv.nix | Nix store | Yes (Cachix) | High | Nix users wanting convenience |
@@ -63,7 +63,7 @@
 ## Multi-Repo Synchronization & Management Tools
 
 | Tool | Type | Key Features | Use Cases | Config Format | Learning Curve | Best For |
-|------|------|--------------|-----------|---------------|----------------|----------|
+| ------ | ------ | -------------- | ----------- | --------------- | ---------------- | ---------- |
 | **Copybara** | Transform & Sync | Bidirectional sync, file transformation, path filtering | Internal/external repos, visibility management | .sky files | High | Large orgs with complex sync needs |
 | **multi-gitter** | Bulk Changes | PR creation across repos, scriptable changes, GitHub/GitLab support | Config updates, migrations, security patches | CLI/scripts | Low | One-time or scheduled updates |
 | **git-xargs** | Command Runner | Parallel execution, filtered repo selection, dry-run mode | Bulk operations, dependency updates | CLI args | Very Low | Simple bulk commands |
@@ -76,7 +76,7 @@
 ## Creative Multi-Repo Solutions Using Existing Tools
 
 | Approach | Tools Used | Implementation | Pros | Cons | Best For |
-|----------|------------|----------------|------|------|----------|
+| ---------- | ------------ | ---------------- | ------ | ------ | ---------- |
 | **Renovate Custom Managers** | Renovate | Regex patterns for any file type, custom datasources | Leverages existing tool, PR workflow, scheduling | Complex configuration, limited to pattern matching | Teams already using Renovate |
 | **GitHub Actions Dispatch** | GitHub Actions | Template repo triggers updates via repository_dispatch | Native GitHub, full control, audit trail | GitHub-specific, requires workflow in each repo | GitHub-based organizations |
 | **Terraform Management** | terraform-provider-github/gitlab | IaC for repo settings and files | Declarative, version controlled, drift detection | Limited to provider capabilities, state management | Infrastructure-oriented teams |
@@ -86,7 +86,7 @@
 ## Comparison Matrix for Multi-Repo Management
 
 | Requirement | Best Tool | Alternative | Notes |
-|-------------|-----------|-------------|-------|
+| ------------- | ----------- | ------------- | ------- |
 | **One-time migration across repos** | git-xargs | multi-gitter | git-xargs for simple, multi-gitter for PRs |
 | **Continuous file synchronization** | Copybara | Bit | Copybara for transforms, Bit for versioning |
 | **Pre-commit config management** | Centralized pre-commit | Renovate custom | Central repo for control, Renovate for automation |
@@ -153,7 +153,7 @@ core.workflow(
 ## Language-Specific Build Tools (For Context)
 
 | Language | Modern Tools | Traditional Tools | Key Considerations |
-|----------|--------------|-------------------|-------------------|
+| ---------- | -------------- | ------------------- | ------------------- |
 | **JavaScript/TypeScript** | Vite, esbuild, swc, Bun, Rome/Biome | Webpack, Babel, TSC | Speed vs compatibility |
 | **Python** | Poetry, PDM, Hatch, Rye | pip, setuptools, pipenv | Dependency resolution complexity |
 | **Go** | go modules, go work | dep, glide | Mostly standardized on go modules |
@@ -183,7 +183,7 @@ core.workflow(
 ### Key Evaluation Criteria
 
 | Criteria | Weight | Considerations |
-|----------|--------|----------------|
+| ---------- | -------- | ---------------- |
 | **Language Support** | High | Does it handle all your languages equally well? |
 | **Learning Curve** | Medium | Can your team adopt it quickly? |
 | **Caching Strategy** | High | Local vs remote, granularity, invalidation |

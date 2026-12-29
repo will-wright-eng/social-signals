@@ -4,7 +4,8 @@ set -euo pipefail
 
 readonly DEFAULT_LIMIT=100
 readonly REQUIRED_COMMANDS=("gh" "jq")
-readonly REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly REPO_ROOT
 
 check_dependencies() {
     for cmd in "${REQUIRED_COMMANDS[@]}"; do

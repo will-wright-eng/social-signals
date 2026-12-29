@@ -17,14 +17,8 @@ A command-line tool for analyzing GitHub repositories and calculating social sig
 git clone https://github.com/will-wright-eng/social-signals.git
 cd social-signals
 
-# Install dependencies (rye is the perferred project manager)
-rye sync
-
-# or, using pip
-pip install -r requirements.lock
-
-# for development
-pip install -r requirements-dev.lock
+# Install the CLI with uv (https://docs.astral.sh/uv/)
+uv tool install .
 ```
 
 ### Requirements
@@ -44,6 +38,9 @@ SOSIG provides three main command groups:
 # Analyze repositories
 sosig gh analyze path/to/repo1 path/to/repo2
 ```
+
+Results are reused for 24 hours. After that, or with `--force`, the repository is cloned and
+analyzed again. Re-analyzing without `--group` keeps the group already stored.
 
 alternatively, you can use the bash scripts to analyze repos from a specific user
 
@@ -89,9 +86,6 @@ sosig db stats
 # Show database schema
 sosig db schema
 
-# Remove specific repository
-sosig db remove repo-name
-
 # Remove database
 sosig db remove --drop-db
 
@@ -124,7 +118,7 @@ social-signals/
 ├── scripts/              # Helper scripts
 │   └── results/          # Analysis results
 ├── pyproject.toml        # Package metadata
-└── requirements.lock     # Locked dependencies
+└── uv.lock               # Locked dependencies
 ```
 
 ## Scripts
@@ -139,12 +133,22 @@ The project includes several utility scripts:
 ### Setup
 
 ```bash
-rye sync
-rye build
+make install                  # create .venv with the project and dev tools
+prek install                  # optional: run the checks on commit
+uv run sosig --help
+```
 
-python -m pip install -e .
-# or
-source .venv/bin/activate
+The commit hooks need [prek](https://prek.j178.dev/), installed separately
+(`brew install prek` or `uv tool install prek`).
+
+[uv](https://docs.astral.sh/uv/) manages the environment and builds,
+[ruff](https://docs.astral.sh/ruff/) lints, formats, and sorts imports, and
+[ty](https://docs.astral.sh/ty/) checks types:
+
+```bash
+make lint
+make format
+make test
 ```
 
 ### Debug Mode
@@ -163,7 +167,22 @@ Analysis operations use a workspace directory (default: `~/.local/share/sosig/wo
 sosig gh analyze path/to/repo --workspace /custom/path
 ```
 
+Each run clones into its own `run-*` directory inside the workspace and removes only that
+directory afterwards. Pass `--no-cleanup` to keep it.
+
+### Upgrading to 0.4.1
+
+Results are now stored per source repository (`owner/name`, or the absolute path of a local
+repository). Rows from earlier versions no longer match and stay behind as duplicates. Scores
+also changed, so drop the database and re-analyze:
+
+```bash
+sosig db remove --drop-db
+```
+
 ## Examples
+
+These scores were calculated before `0.4.1`, which changed how some metrics are counted.
 
 ### Hugo Themes
 

@@ -1,12 +1,5 @@
-## Type of Change
+<!-- markdownlint-disable MD041 -->
 
-- [ ] new command
-- [ ] modified command
-- [ ] bug fix
-- [ ] bump version
-- [ ] other
+## What changed?
 
-## Change Use
-
-- [ ] python package
-- [ ] command line interface
+## Why was this change needed?

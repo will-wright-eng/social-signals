@@ -1,35 +1,50 @@
-# Configuration: https://dependabot.com/docs/config-file/
-# Docs: https://docs.github.com/en/github/administering-a-repository/keeping-your-dependencies-updated-automatically
+# Docs: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 
 version: 2
 
 updates:
-- package-ecosystem: "pip"
-  directory: "/"
+- package-ecosystem: "uv"
+  directories:
+  - "/"
+  - "/scripts/plots"
   schedule:
     interval: "weekly"
+  cooldown:
+    default-days: 7
   allow:
   - dependency-type: "all"
+  groups:
+    python:
+      patterns:
+      - "*"
   commit-message:
-    prefix: ":arrow_up:"
-  open-pull-requests-limit: 2
+    prefix: "build"
+    include: "scope"
 
 - package-ecosystem: "github-actions"
   directory: "/"
   schedule:
     interval: "weekly"
-  allow:
-  - dependency-type: "all"
+  cooldown:
+    default-days: 7
+  groups:
+    actions:
+      patterns:
+      - "*"
   commit-message:
-    prefix: ":arrow_up:"
-  open-pull-requests-limit: 2
+    prefix: "build"
+    include: "scope"
 
-- package-ecosystem: "docker"
-  directory: "/docker"
+- package-ecosystem: "pre-commit"
+  directory: "/"
   schedule:
     interval: "weekly"
-  allow:
-  - dependency-type: "all"
+  cooldown:
+    default-days: 7
+  groups:
+    pre-commit:
+      patterns:
+      - "*"
   commit-message:
-    prefix: ":arrow_up:"
-  open-pull-requests-limit: 2
+    prefix: "build"
+    include: "scope"

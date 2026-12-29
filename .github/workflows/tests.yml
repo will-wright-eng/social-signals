@@ -1,62 +1,99 @@
 name: Tests
 
 on:
+  push:
+    branches:
+    - main
   pull_request:
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'pyproject.toml'
-      - '.github/workflows/tests.yml'
+  schedule:
+    - cron: '0 9 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: latest-known
+
+    - name: Install dependencies
+      run: uv sync --locked
+
+    - name: Check lint
+      run: uv run ruff check --output-format=github
+
+    - name: Check formatting
+      if: ${{ !cancelled() }}
+      run: uv run ruff format --check --diff
+
+    - name: Check types
+      if: ${{ !cancelled() }}
+      run: uv run ty check --output-format=github
+
+    - name: Audit workflows
+      if: ${{ !cancelled() }}
+      run: uv run zizmor --persona=pedantic --min-severity=low --no-progress --format=github .
+      env:
+        GH_TOKEN: ${{ github.token }}  # lets zizmor run its online audits
+
+    - name: Check whitespace
+      if: ${{ !cancelled() }}
+      run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD
+
   test:
+    name: Test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false  # Allows other Python versions to complete if one fails
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
 
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        fetch-depth: 0  # Fetch all history for better coverage reporting
-
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v7
-      with:
-        python-version: ${{ matrix.python-version }}
+        persist-credentials: false
 
     - name: Install uv
-      uses: astral-sh/setup-uv@v7
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
-        version: "latest"
+        version: latest-known
+        python-version: ${{ matrix.python-version }}
+
+    # The weekly run tests the newest dependency versions, which is what users install
+    - name: Upgrade dependencies
+      if: github.event_name == 'schedule'
+      run: uv lock --upgrade
 
     - name: Install dependencies
-      run: |
-        uv venv
-        source .venv/bin/activate
-        uv pip install -e ".[dev]"
-        uv pip install pytest-cov pytest-mock pytest-xdist
+      run: uv sync --locked
 
     - name: Run tests
-      run: |
-        source .venv/bin/activate
-        # First run tests sequentially to debug any issues
-        PYTHONPATH=$PYTHONPATH:$(pwd)/src pytest tests/ -v --cov=src/sosig --cov-report=xml --cov-report=term-missing
-        # Then run in parallel if sequential tests pass
-        # PYTHONPATH=$PYTHONPATH:$(pwd)/src pytest tests/ -v -n 2
+      run: uv run pytest --cov-report=xml
 
     - name: Upload coverage reports to Codecov
-      uses: codecov/codecov-action@v6
+      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
       continue-on-error: true
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
-        file: coverage.xml
+        files: coverage.xml
         fail_ci_if_error: false
 
     - name: Store test results
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       if: always()
       with:
         name: test-results-${{ matrix.python-version }}

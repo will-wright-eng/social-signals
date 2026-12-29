@@ -1,4 +1,5 @@
 import shutil
+import tempfile
 import traceback
 from typing import List
 from pathlib import Path
@@ -45,13 +46,20 @@ def analyze(
         log.set_debug(debug)
     workspace.mkdir(parents=True, exist_ok=True)
 
+    run_dir = Path(tempfile.mkdtemp(prefix="run-", dir=workspace))
+
     try:
         service = _init_services()
         with display.status("Analyzing repositories..."):
-            results = service.analyze_repositories(repo_paths, workspace, force, group)
+            results, failed = service.analyze_repositories(repo_paths, run_dir, force, group)
             _display_analysis_results(results)
     except Exception as e:
         display.error(f"Error analyzing repositories: {e}\n{traceback.format_exc()}")
+        raise typer.Exit(1)
     finally:
         if cleanup:
-            _cleanup_path(workspace)
+            _cleanup_path(run_dir)
+
+    if failed:
+        display.error(f"Failed to analyze {len(failed)} of {len(repo_paths)} repositories: {', '.join(failed)}")
+        raise typer.Exit(1)

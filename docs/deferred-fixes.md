@@ -7,10 +7,13 @@ An audit of `social-signals` on 2026-09-24, run after the package moved to the r
 quick fixes landed with this document (see [Completed](#completed)). This document tracks
 the rest, in the order they should be done.
 
-**Phase 1 blocks the `0.3.1` release.** The `sosig` Homebrew formula will pin the next
-tagged version, so whatever `0.3.1` contains reaches `brew install` users. Today,
-`sosig gh analyze` can delete a user's directory, can return another repository's results,
-and exits 0 when it fails. Phases 2–4 can ship in later releases.
+**`0.3.1` shipped with the Phase 1 bugs.** It was published to PyPI on 2026-09-25 (GitHub release
+`v0.4.0`), and the `sosig` Homebrew formula pins it. `0.4.1` fixes every finding here except
+trusted publishing (T3.1), moves the project's tooling to uv, ruff, and ty, and brings the package
+version back in line with the tags.
+
+The sections below describe each finding as audited, so line references for fixed items point at
+the code before `0.4.1`.
 
 Each finding cites the code it lives in. Findings marked **Reproduced** were confirmed by
 running the CLI with `XDG_DATA_HOME` and `XDG_CONFIG_HOME` pointed at a scratch directory,
@@ -18,24 +21,24 @@ with a stub `gh` where the test needed GitHub responses.
 
 ## Current State
 
-| ID   | Issue                                                                | Severity | Blocks `0.3.1` | Status |
+| ID | Issue | Severity | In `0.4.1` | Status |
 | ---- | -------------------------------------------------------------------- | -------- | -------------- | ------ |
-| T1.1 | `gh analyze` deletes the `--workspace` directory                     | High     | Yes            | Open   |
-| T1.2 | Repositories with the same name share one result                     | High     | Yes            | Open   |
-| T1.3 | `gh analyze` exits 0 when analysis fails                             | Medium   | Yes            | Open   |
-| T1.4 | `sqlmodel` is declared but unused; `sqlalchemy` is used but undeclared | Medium | Yes            | Open   |
-| T1.5 | Misspelled author email in published metadata                        | Low      | Yes            | Open   |
-| T2.1 | Single-commit repositories get the full update-frequency score       | Medium   | No             | Open   |
-| T2.2 | Repository age uses the newest root commit                           | Low      | No             | Open   |
-| T2.3 | Cached results never expire, and cache hits still clone              | Low      | No             | Open   |
-| T2.4 | `RepoMetrics` timestamp defaults are fixed at import                 | Low      | No             | Open   |
-| T2.5 | Counting lines of code starts one process per file                   | Medium   | No             | Open   |
-| T2.6 | `db remove` swallows its own exit and documents a missing argument   | Low      | No             | Open   |
-| T2.7 | `Database` singleton ignores `db_path` after the first call          | Low      | No             | Open   |
-| T3.1 | Publish workflows use rye, `@master`, and long-lived tokens          | Medium   | No             | Open   |
-| T3.2 | Dependabot watches a directory that doesn't exist                    | Low      | No             | Open   |
-| T3.3 | The test workflow doesn't gate `main`                                | Medium   | No             | Open   |
-| T4.1 | Housekeeping                                                         | Low      | No             | Open   |
+| T1.1 | `gh analyze` deletes the `--workspace` directory | High | Yes | Fixed |
+| T1.2 | Repositories with the same name share one result | High | Yes | Fixed |
+| T1.3 | `gh analyze` exits 0 when analysis fails | Medium | Yes | Fixed |
+| T1.4 | `sqlmodel` is declared but unused; `sqlalchemy` is used but undeclared | Medium | Yes | Fixed |
+| T1.5 | Misspelled author email in published metadata | Low | Yes | Fixed |
+| T2.1 | Single-commit repositories get the full update-frequency score | Medium | Yes | Fixed |
+| T2.2 | Repository age uses the newest root commit | Low | Yes | Fixed |
+| T2.3 | Cached results never expire, and cache hits still clone | Low | Yes | Fixed |
+| T2.4 | `RepoMetrics` timestamp defaults are fixed at import | Low | Yes | Fixed |
+| T2.5 | Counting lines of code starts one process per file | Medium | Yes | Fixed |
+| T2.6 | `db remove` swallows its own exit and documents a missing argument | Low | Yes | Fixed |
+| T2.7 | `Database` singleton ignores `db_path` after the first call | Low | Yes | Fixed |
+| T3.1 | Publish workflows use rye, `@master`, and long-lived tokens | Medium | Partly | Partial |
+| T3.2 | Dependabot watches a directory that doesn't exist | Low | Yes | Fixed |
+| T3.3 | The test workflow doesn't gate `main` | Medium | Yes | Fixed |
+| T4.1 | Housekeeping | Low | Yes | Fixed |
 
 ## Completed
 
@@ -53,7 +56,7 @@ These landed with this document:
 Regression tests: `tests/test_gh_utils.py`, plus `test_config_init_reports_missing_tools` and
 `test_db_export_fields` in `tests/test_commands.py`.
 
-## Phase 1: Before `0.3.1`
+## Phase 1: Hotfix (`0.4.1`)
 
 ### T1.1 `gh analyze` deletes the `--workspace` directory
 
@@ -138,7 +141,6 @@ SQLAlchemy 2.0, so every test run prints a `MovedIn20Warning`.
 - replace `sqlmodel>=0.0.22` with `sqlalchemy>=2.0` in `dependencies`
 - import `declarative_base` from `sqlalchemy.orm`
 - regenerate `requirements.lock` and `requirements-dev.lock`
-- run `ruff format` on `models.py` in the same change (T4.1)
 
 The Homebrew formula drops the `sqlmodel` resource when T5.5 of the
 [formula readiness plan][formula-readiness] regenerates its resources.
@@ -258,25 +260,22 @@ test fixture resets `Database._instance` to work around this.
 - check out with `actions/checkout@master`, a moving ref, while `tests.yml` pins `@v7`
 - authenticate with long-lived API tokens (`PYPI_TOKEN`, `TEST_PYPI_API_TOKEN`)
 
-**Fix.**
+**Fixed in `0.4.1`:** both workflows build with `uv build` and pin actions to commit hashes, and rye is
+gone from the project. The build backend stays `hatchling`: Homebrew builds every dependency from
+source, and `uv_build` would add a Rust build of uv to the formula.
 
-- build with `astral-sh/setup-uv` and `uv build`
-- pin `actions/checkout@v7`
-- switch to PyPI trusted publishing: add `permissions: id-token: write`, remove `password:`,
-  register both workflows as trusted publishers on PyPI and TestPyPI, and then delete the
-  token secrets
+**Remaining.** Switch to PyPI trusted publishing:
 
-Drop rye from the project at the same time as from CI. `[tool.rye] dev-dependencies` becomes
-a PEP 735 `[dependency-groups] dev` table, the two rye lockfiles become `uv.lock`, and the
-README's setup instructions switch to uv. That also gives T3.3 a real dev group to install.
+1. register `publish.yml` on PyPI and `pre-publish.yml` on TestPyPI as trusted publishers, with the
+   environments `pypi` and `testpypi`
+2. add `permissions: id-token: write` to the `publish` job and remove `password:` in both workflows
+3. delete the `PYPI_TOKEN` and `TEST_PYPI_API_TOKEN` secrets after a successful release
 
 **Done when** the next release publishes through OIDC with the token secrets deleted.
 
 ### T3.2 Fix the Dependabot configuration
 
-- The `docker` entry watches `/docker`, which doesn't exist, so its runs fail with
-  "No Dockerfiles nor Kubernetes YAML found in /docker" (for example on 2026-08-10). Delete
-  the entry.
+- **Fixed:** the `docker` entry watched `/docker`, which doesn't exist, so it failed every week.
 - The `pip` entry watches `/`, which had no manifest until the package moved to the repo
   root. It will now open PRs against `pyproject.toml`. After T3.1, switch it to the `uv`
   ecosystem so it updates `uv.lock` as well.
@@ -285,8 +284,7 @@ README's setup instructions switch to uv. That also gives T3.3 a real dev group 
 
 `tests.yml`:
 
-- runs only on `pull_request`, so direct pushes to `main` are never tested; add
-  `push: branches: [main]` with the same path filter
+- **Fixed:** ran only on `pull_request`, so direct pushes to `main` were never tested
 - installs `.[dev]`, an extra that doesn't exist (the next line installs the pytest plugins
   by hand); install the dev group from T3.1 instead
 - passes `file:` to `codecov/codecov-action`, which is deprecated in favor of `files:`
@@ -301,28 +299,26 @@ upstream breakage shows up before users hit it.
 
 ### T4.1 Housekeeping
 
-- [ ] Delete `.github/.stale.yml`. It configures the Probot Stale app, which is no longer
+- [x] Delete `.github/.stale.yml`. It configures the Probot Stale app, which is no longer
       maintained. Use the `actions/stale` workflow if stale issue handling is still wanted.
-- [ ] Change `default_language_version` in `.pre-commit-config.yaml` from `python3.9` to
+- [x] Change `default_language_version` in `.pre-commit-config.yaml` from `python3.9` to
       `python3.12` (the package requires 3.10+, and `.python-version` is 3.12). Then run
       `pre-commit autoupdate`, since the hook versions date from early 2025.
-- [ ] Run `ruff format` on `src/sosig/core/models.py`, the only file that fails
-      `ruff format --check`. Do this with T1.4.
-- [ ] Remove `known_first_party = app` and `known_third_party = openai, requests` from
+- [x] Remove `known_first_party = app` and `known_third_party = openai, requests` from
       `.isort.cfg`. None of these packages are used here, and isort already finds `sosig`
       through `src_paths`.
-- [ ] Split the `local x=$(...)` declarations in `scripts/*.sh` (ShellCheck SC2155) so a
-      failing command isn't masked.
+- [x] Split the declarations at `scripts/analyze-repo-file.sh:38` (`local`) and
+      `scripts/fetch-repos.sh:7` (`readonly`) so a failing command isn't masked (ShellCheck
+      SC2155).
 
 ## Verification
 
 Run after each phase:
 
 ```bash
-uv venv && uv pip install -e . pytest pytest-mock pytest-cov
-.venv/bin/pytest
-uvx ruff@0.9.6 check src tests
-uvx ruff@0.9.6 format --check --line-length=120 src tests
+uv sync
+make lint
+make test
 uv build
 tar -tzf dist/sosig-*.tar.gz | grep -F '..'   # must print nothing
 ```
@@ -335,13 +331,15 @@ sosig gh analyze does-not-exist/xyz --workspace /tmp/sosig-ws
 test -f /tmp/sosig-ws/keep && echo "workspace preserved"
 ```
 
-It's safe to tag `0.3.1` once every Phase 1 row in [Current State](#current-state) is done.
-Then continue with T5.4 in the [formula readiness plan][formula-readiness].
+After `0.4.1` is on PyPI, point the Homebrew formula at it and regenerate its resources, which
+drops `sqlmodel`. See the [formula readiness plan][formula-readiness].
+
+The README example tables still hold scores from before `0.4.1`. Regenerating them means cloning
+284 repositories.
 
 ## References
 
-- [formula-readiness.md][formula-readiness]: the Homebrew plan; its T5.4 (release `0.3.1`)
-  and T5.5 (switch the formula to the sdist) come after Phase 1
+- [formula-readiness.md][formula-readiness]: the Homebrew plan
 - [Python `tempfile.mkdtemp`](https://docs.python.org/3/library/tempfile.html#tempfile.mkdtemp):
   per-run workspace directories (T1.1)
 - [Python `dataclasses` default factory functions](https://docs.python.org/3/library/dataclasses.html#default-factory-functions)
