@@ -82,7 +82,7 @@ def test_config_show(mock_db):
 def test_gh_analyze(temp_workspace, mock_repo_service, mock_db):
     """Test gh analyze command"""
     mock_service = mock_repo_service.return_value
-    mock_service.analyze_repositories.return_value = []
+    mock_service.analyze_repositories.return_value = ([], [])
 
     result = runner.invoke(app, ["gh", "analyze", "test/repo", "--workspace", str(temp_workspace)])
     assert result.exit_code == 0
@@ -101,6 +101,15 @@ def test_db_remove_without_confirmation(mock_db):
     result = runner.invoke(app, ["db", "remove"])
     assert result.exit_code == 1
     assert "Include --drop-db flag" in result.stdout
+    assert "Error dropping db" not in result.output
+
+
+def test_db_remove_declined(mock_db):
+    """Test declining the db remove prompt aborts without an error message"""
+    result = runner.invoke(app, ["db", "remove", "--drop-db"], input="n\n")
+    assert result.exit_code == 1
+    assert "Aborted" in result.output
+    assert "Error dropping db" not in result.output
 
 
 def test_db_remove_with_confirmation(mocker, mock_db):

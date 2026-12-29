@@ -89,9 +89,6 @@ sosig db stats
 # Show database schema
 sosig db schema
 
-# Remove specific repository
-sosig db remove repo-name
-
 # Remove database
 sosig db remove --drop-db
 
@@ -161,6 +158,19 @@ Analysis operations use a workspace directory (default: `~/.local/share/sosig/wo
 
 ```bash
 sosig gh analyze path/to/repo --workspace /custom/path
+```
+
+Each run clones into its own `run-*` directory inside the workspace and removes only that
+directory afterwards. Pass `--no-cleanup` to keep it.
+
+### Upgrading to 0.4.1
+
+Results are now stored per source repository (`owner/name`, or the absolute path of a local
+repository). Rows from earlier versions no longer match and stay behind as duplicates, so drop
+the database and re-analyze:
+
+```bash
+sosig db remove --drop-db
 ```
 
 ## Examples

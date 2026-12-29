@@ -269,7 +269,7 @@ class GitHubAnalyzerImpl(GitHubAnalyzer, MetricsNormalizer):
         """Calculate weighted social signal score"""
         return sum(self.weights[key] * value for key, value in normalized_metrics.items()) * 100
 
-    def calculate_social_signal(self, group: Optional[str] = None) -> RepoMetrics:
+    def calculate_social_signal(self, identifier: str, group: Optional[str] = None) -> RepoMetrics:
         """Perform complete repository analysis and calculate social signal score"""
         try:
             raw_metrics = {
@@ -287,7 +287,7 @@ class GitHubAnalyzerImpl(GitHubAnalyzer, MetricsNormalizer):
 
             return RepoMetrics(
                 name=self.repo_path.split("/")[-1],
-                path=self.repo_path,
+                path=identifier,
                 username=self.get_repo_username(),
                 age_days=raw_metrics["age_days"],
                 update_frequency_days=raw_metrics["update_frequency"],

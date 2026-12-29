@@ -12,18 +12,24 @@ class RepositoryAnalyzer:
     def __init__(self, repository_dao: RepositoryDAO):
         self.repository_dao = repository_dao
 
-    def analyze_repository(self, repo_path: str, force_update: bool = False, group: Optional[str] = None) -> Repository:
+    def analyze_repository(
+        self,
+        repo_path: str,
+        identifier: str,
+        force_update: bool = False,
+        group: Optional[str] = None,
+    ) -> Repository:
         """Analyze repository and return metrics"""
         try:
             # Get existing metrics from database if not forcing update
             if not force_update:
-                existing = self.repository_dao.get_by_path(repo_path)
+                existing = self.repository_dao.get_by_path(identifier)
                 if existing:
                     return existing
 
             # Calculate new metrics
             analyzer = GitHubAnalyzerImpl(repo_path)
-            metrics = analyzer.calculate_social_signal(group)
+            metrics = analyzer.calculate_social_signal(identifier, group)
 
             # Save and return the metrics
             return self.repository_dao.save_metrics(metrics)

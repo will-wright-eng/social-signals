@@ -92,7 +92,7 @@ class Database:
             }
 
     def remove_db(self, drop_db: bool = False) -> bool:
-        """Remove a specific repository or drop the entire database.
+        """Drop the entire database.
 
         Args:
             drop_db: If True, drops the entire database file

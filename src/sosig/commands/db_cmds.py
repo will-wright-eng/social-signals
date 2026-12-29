@@ -33,23 +33,18 @@ def remove(
     drop_db: bool = typer.Option(False, "--drop-db", help="Drop the entire database file"),
     debug: bool = typer.Option(False, "--debug", help="Enable debug logging"),
 ):
-    """Remove a specific repository or drop the entire database."""
+    """Drop the entire database."""
     if debug:
         log.set_debug(debug)
+
+    if not drop_db:
+        display.warn("Include --drop-db flag to drop the database file")
+        raise typer.Exit(1)
+    typer.confirm("Are you sure you want to drop the entire database? This cannot be undone!", abort=True)
+
     try:
-        db = get_db()
-
-        if drop_db:
-            if not typer.confirm("Are you sure you want to drop the entire database? This cannot be undone!"):
-                raise typer.Abort()
-
-            if db.remove_db(drop_db=True):
-                display.success("Successfully dropped database file")
-            return
-        else:
-            display.warn("Include --drop-db flag to drop the database file")
-            raise typer.Exit(1)
-
+        if get_db().remove_db(drop_db=True):
+            display.success("Successfully dropped database file")
     except Exception as e:
         display.error(f"Error dropping db: {e}")
         raise typer.Exit(1)
