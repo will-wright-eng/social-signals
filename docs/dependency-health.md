@@ -107,7 +107,8 @@ workspace and has no `--force`, so a cached result is reused until it expires.
   `--all` adds transitive dependencies and `--dev` adds dev dependencies. Where a format can't
   identify dev dependencies, they are included.
 - `yarn.lock`, `pnpm-lock.yaml`, and `package-lock.json` v1 are rejected with a clear error.
-- `tomllib` needs Python 3.11. Add `tomli` for 3.10 rather than dropping that version.
+- `tomllib` is in the standard library from Python 3.11, the minimum supported version, so `tomli`
+  isn't needed.
 
 ### Resolving
 
