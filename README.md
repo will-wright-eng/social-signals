@@ -134,9 +134,12 @@ The project includes several utility scripts:
 
 ```bash
 make install                  # create .venv with the project and dev tools
-uv run pre-commit install     # optional: run the checks on commit
+prek install                  # optional: run the checks on commit
 uv run sosig --help
 ```
+
+The commit hooks need [prek](https://prek.j178.dev/), installed separately
+(`brew install prek` or `uv tool install prek`).
 
 [uv](https://docs.astral.sh/uv/) manages the environment and builds,
 [ruff](https://docs.astral.sh/ruff/) lints, formats, and sorts imports, and

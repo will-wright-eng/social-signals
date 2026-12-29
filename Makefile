@@ -31,7 +31,7 @@ lint: ## check lint, formatting, types, and workflows
 	uv run ruff check
 	uv run ruff format --check
 	uv run ty check
-	uv run pre-commit run zizmor --all-files
+	uv run zizmor --persona=pedantic --min-severity=low --no-progress .
 
 format: ## fix lint and formatting
 	uv run ruff check --fix

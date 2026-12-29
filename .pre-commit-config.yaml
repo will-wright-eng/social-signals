@@ -1,5 +1,4 @@
-# See https://pre-commit.com for more information
-# See https://pre-commit.com/hooks.html for more hooks
+# Run locally with prek: https://prek.j178.dev/
 
 default_language_version:
   python: python3.12
@@ -34,11 +33,6 @@ repos:
     - --fix
     verbose: true
     entry: bash -c 'markdownlint "$@" || true' --
-- repo: https://github.com/zizmorcore/zizmor-pre-commit
-  rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
-  hooks:
-  - id: zizmor
-    args: [--persona=pedantic, --min-severity=low, --no-progress]
 - repo: local
   hooks:
   - id: ruff-check
@@ -56,4 +50,10 @@ repos:
     entry: uv run ty check
     language: system
     types_or: [python, pyi]
+    pass_filenames: false
+  - id: zizmor
+    name: zizmor
+    entry: uv run zizmor --persona=pedantic --min-severity=low --no-progress .
+    language: system
+    files: ^(\.github/(workflows/.*|dependabot)\.ya?ml|\.pre-commit-config\.yaml)$
     pass_filenames: false

@@ -22,12 +22,12 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-    "pre-commit>=4.0",
     "pytest>=8.3.4",
     "pytest-mock>=3.14.0",
     "pytest-cov>=4.1.0",
     "ruff>=0.17",
     "ty>=1.5",
+    "zizmor>=1.33 ; python_full_version >= '3.11'",
 ]
 
 [tool.ruff]

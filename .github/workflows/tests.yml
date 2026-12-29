@@ -33,16 +33,26 @@ jobs:
     - name: Install dependencies
       run: uv sync --locked
 
-    - name: Cache pre-commit environments
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/.cache/pre-commit
-        key: pre-commit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', '.pre-commit-config.yaml') }}
+    - name: Check lint
+      run: uv run ruff check --output-format=github
 
-    - name: Run pre-commit hooks
-      run: uv run pre-commit run --all-files --show-diff-on-failure
+    - name: Check formatting
+      if: ${{ !cancelled() }}
+      run: uv run ruff format --check --diff
+
+    - name: Check types
+      if: ${{ !cancelled() }}
+      run: uv run ty check --output-format=github
+
+    - name: Audit workflows
+      if: ${{ !cancelled() }}
+      run: uv run zizmor --persona=pedantic --min-severity=low --no-progress --format=github .
       env:
         GH_TOKEN: ${{ github.token }}  # lets zizmor run its online audits
+
+    - name: Check whitespace
+      if: ${{ !cancelled() }}
+      run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD
 
   test:
     name: Test (Python ${{ matrix.python-version }})
