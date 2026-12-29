@@ -27,10 +27,11 @@ analyze-repos: ## analyze user repos (usage: make analyze-repos dir=directory-na
 install: ## install the project and dev tools
 	uv sync
 
-lint: ## check lint, formatting, and types
+lint: ## check lint, formatting, types, and workflows
 	uv run ruff check
 	uv run ruff format --check
 	uv run ty check
+	uv run pre-commit run zizmor --all-files
 
 format: ## fix lint and formatting
 	uv run ruff check --fix

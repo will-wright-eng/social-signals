@@ -260,14 +260,15 @@ test fixture resets `Database._instance` to work around this.
 - check out with `actions/checkout@master`, a moving ref, while `tests.yml` pins `@v7`
 - authenticate with long-lived API tokens (`PYPI_TOKEN`, `TEST_PYPI_API_TOKEN`)
 
-**Fixed in `0.4.1`:** both workflows build with `uv build` and pin `actions/checkout@v7`, and rye is
+**Fixed in `0.4.1`:** both workflows build with `uv build` and pin actions to commit hashes, and rye is
 gone from the project. The build backend stays `hatchling`: Homebrew builds every dependency from
 source, and `uv_build` would add a Rust build of uv to the formula.
 
 **Remaining.** Switch to PyPI trusted publishing:
 
-1. register `publish.yml` on PyPI and `pre-publish.yml` on TestPyPI as trusted publishers
-2. add `permissions: id-token: write` and remove `password:` in both workflows
+1. register `publish.yml` on PyPI and `pre-publish.yml` on TestPyPI as trusted publishers, with the
+   environments `pypi` and `testpypi`
+2. add `permissions: id-token: write` to the `publish` job and remove `password:` in both workflows
 3. delete the `PYPI_TOKEN` and `TEST_PYPI_API_TOKEN` secrets after a successful release
 
 **Done when** the next release publishes through OIDC with the token secrets deleted.
