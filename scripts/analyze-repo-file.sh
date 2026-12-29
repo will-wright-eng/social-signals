@@ -4,7 +4,6 @@ set -euo pipefail
 
 # Get the absolute path to the repository root (assumes script is in scripts/ directory)
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VENV_PATH="$REPO_ROOT/.venv"
 
 validate_inputs() {
     if [ $# -lt 1 ]; then
@@ -20,22 +19,18 @@ validate_inputs() {
     fi
 }
 
-setup_environment() {
-    if [ ! -f "$VENV_PATH/bin/activate" ]; then
-        echo "Error: Virtual environment not found at $VENV_PATH"
-        echo "Please create a virtual environment first:"
-        echo "python -m venv $VENV_PATH"
+check_dependencies() {
+    if ! command -v uv &> /dev/null; then
+        echo "Error: uv is not installed (https://docs.astral.sh/uv/)" >&2
         exit 1
     fi
-
-    echo "Activating virtual environment at $VENV_PATH"
-    source "$VENV_PATH/bin/activate"
 }
 
 analyze_repos() {
     local input_file="$1"
     # Extract group name from parent directory of input file
-    local group_name=$(basename "$(dirname "$input_file")")
+    local group_name
+    group_name=$(basename "$(dirname "$input_file")")
 
     echo "Starting analysis at $(date)"
     echo "Reading repos from: $input_file"
@@ -49,7 +44,7 @@ analyze_repos() {
         fi
 
         echo "Analyzing: $url"
-        if output=$(sosig gh analyze "$url" --group "$group_name" --debug 2>&1); then
+        if output=$(uv run --project "$REPO_ROOT" sosig gh analyze "$url" --group "$group_name" --debug 2>&1); then
             echo "Success: $url"
         else
             echo "Error analyzing $url"
@@ -65,9 +60,8 @@ analyze_repos() {
 
 main() {
     validate_inputs "$@"
-    setup_environment
+    check_dependencies
     analyze_repos "$1"
-    deactivate
 }
 
 main "$@"

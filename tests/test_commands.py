@@ -21,18 +21,7 @@ def mock_db(mocker, tmp_path):
     """Mock database interactions with a temporary database"""
     from sosig.core.db import Database
 
-    test_db_path = tmp_path / "test.db"
-    # Delete the file if it exists
-    if test_db_path.exists():
-        test_db_path.unlink()
-
-    # Create a unique database URL for each test worker
-    worker_id = os.environ.get("PYTEST_XDIST_WORKER", "")
-    db_path = f"sqlite:///{test_db_path}{worker_id}"
-
-    # Database is a singleton; reset it so this test gets its own temporary database
-    Database._instance = None
-    db = Database(db_path=db_path)
+    db = Database(f"sqlite:///{tmp_path / 'test.db'}")
 
     # Patch get_db at the module level where it's imported
     mock = mocker.patch("sosig.core.db.get_db", return_value=db)
@@ -42,11 +31,7 @@ def mock_db(mocker, tmp_path):
 
     yield mock
 
-    # Cleanup after test
     db.engine.dispose()
-    Database._instance = None
-    if test_db_path.exists():
-        test_db_path.unlink()
 
 
 @pytest.fixture
@@ -115,7 +100,7 @@ def test_db_remove_declined(mock_db):
 def test_db_remove_with_confirmation(mocker, mock_db):
     """Test db remove command with confirmation"""
     mock_db_instance = mock_db.return_value
-    mock_db_instance.remove_db = mocker.Mock(return_value=True)
+    mock_db_instance.remove_db = mocker.Mock()
 
     result = runner.invoke(app, ["db", "remove", "--drop-db"], input="y\n")
     assert result.exit_code == 0

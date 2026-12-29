@@ -43,8 +43,8 @@ def remove(
     typer.confirm("Are you sure you want to drop the entire database? This cannot be undone!", abort=True)
 
     try:
-        if get_db().remove_db(drop_db=True):
-            display.success("Successfully dropped database file")
+        get_db().remove_db()
+        display.success("Successfully dropped database file")
     except Exception as e:
         display.error(f"Error dropping db: {e}")
         raise typer.Exit(1)
@@ -119,7 +119,7 @@ def show(
             return
 
         # Use the new method that shows all fields
-        display.show_full_repository_details(repositories)
+        display.show_full_repository_details([repo.to_metrics() for repo in repositories])
 
     except Exception as e:
         display.error(f"Error dumping database contents: {e}")

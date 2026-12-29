@@ -1,11 +1,13 @@
 import os
+import time
+import shutil
 import subprocess
 
 import pytest
 from typer.testing import CliRunner
 
 from sosig.main import app
-from sosig.core.db import Database
+from sosig.core.db import get_db
 from sosig.core.models import Repository
 from sosig.utils.gh_repo_service import resolve_source
 
@@ -47,10 +49,9 @@ def remotes(tmp_path, monkeypatch):
 
     monkeypatch.setenv("REMOTES", str(root))
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
-    monkeypatch.setattr(Database, "_instance", None)
-    db = Database(db_path=f"sqlite:///{tmp_path / 'test.db'}")
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
     yield root
-    db.engine.dispose()
+    get_db().engine.dispose()
 
 
 @pytest.fixture
@@ -66,7 +67,7 @@ def analyze(workspace, *args):
 
 
 def stored_rows():
-    with Database().get_session() as session:
+    with get_db().get_session() as session:
         return {r.path: (r.name, r.username, r.stars) for r in session.query(Repository).all()}
 
 
@@ -104,6 +105,25 @@ def test_batch_continues_past_failure_and_exits_nonzero(remotes, workspace):
     assert result.exit_code == 1
     assert "Failed to analyze 1 of 2" in result.output
     assert list(stored_rows()) == ["bob/cli"]
+
+
+def test_fresh_result_is_reused_without_cloning(remotes, workspace):
+    assert analyze(workspace, "alice/cli").exit_code == 0
+    shutil.rmtree(remotes / "alice")
+    assert analyze(workspace, "alice/cli").exit_code == 0
+    assert analyze(workspace, "alice/cli", "--force").exit_code == 1
+
+
+def test_expired_result_is_analyzed_again_and_keeps_its_group(remotes, workspace):
+    assert analyze(workspace, "alice/cli", "--group", "tools").exit_code == 0
+    with get_db().get_session() as session:
+        session.query(Repository).update({"last_analyzed": time.time() - 25 * 3600, "stars": 0})
+
+    assert analyze(workspace, "alice/cli").exit_code == 0
+    with get_db().get_session() as session:
+        repo = session.query(Repository).one()
+        assert (repo.stars, repo.group) == (10, "tools")
+        assert repo.to_metrics().last_analyzed > time.time() - 60
 
 
 def test_unexpected_error_exits_nonzero(workspace, mocker):

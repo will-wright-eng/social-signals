@@ -28,13 +28,7 @@ class RepositoryDAO:
             query = session.query(Repository)
             if hasattr(Repository, sort_by):
                 query = query.order_by(getattr(Repository, sort_by).desc())
-            # Create detached copies of all repositories
-            return [
-                Repository(
-                    **{k: v for k, v in repo.__dict__.items() if not k.startswith("_")},
-                )
-                for repo in query.all()
-            ]
+            return [repo.to_metrics() for repo in query.all()]
 
     def save_metrics(self, metrics: RepoMetrics) -> RepoMetrics:
         """Save or update repository metrics."""
@@ -45,9 +39,9 @@ class RepositoryDAO:
                 log.debug(f"Updating existing repository: {existing.path}")
                 # Update existing repository
                 for field in RepoMetrics.get_metric_fields():
-                    # Don't update date_created for existing records
-                    if field != "date_created":
-                        setattr(existing, field, getattr(metrics, field))
+                    if field == "date_created" or (field == "group" and metrics.group is None):
+                        continue
+                    setattr(existing, field, getattr(metrics, field))
                 repo = existing
             else:
                 # Create new repository

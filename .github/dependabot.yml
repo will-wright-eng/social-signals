@@ -4,8 +4,10 @@
 version: 2
 
 updates:
-- package-ecosystem: "pip"
-  directory: "/"
+- package-ecosystem: "uv"
+  directories:
+  - "/"
+  - "/scripts/plots"
   schedule:
     interval: "weekly"
   allow:

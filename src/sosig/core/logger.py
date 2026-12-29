@@ -4,10 +4,9 @@ from rich.logging import RichHandler
 
 
 class Logger:
-    def __init__(self, name: str, debug: bool = None):
+    def __init__(self, name: str):
         """
         Initialize logger with the given name.
-        Uses settings from config if debug not explicitly provided.
         """
         self.logger = logging.getLogger(name)
         self.rich_handler = RichHandler(rich_tracebacks=True)

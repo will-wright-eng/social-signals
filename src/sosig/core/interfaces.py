@@ -1,6 +1,6 @@
 import time
 from typing import List, Optional, Protocol
-from dataclasses import fields, dataclass
+from dataclasses import field, fields, dataclass
 
 
 @dataclass
@@ -20,8 +20,8 @@ class RepoMetrics:
     social_signal: float
     group: Optional[str] = None
     id: Optional[int] = None
-    last_analyzed: float = time.time()
-    date_created: float = time.time()
+    last_analyzed: float = field(default_factory=time.time)
+    date_created: float = field(default_factory=time.time)
 
     @classmethod
     def get_metric_fields(cls) -> List[str]:
@@ -54,10 +54,3 @@ class CommandRunner(Protocol):
     """Protocol defining command execution interface"""
 
     def run_command(self, command: List[str], cwd: str) -> str: ...
-
-
-class MetricsNormalizer(Protocol):
-    """Protocol defining metrics normalization interface"""
-
-    def normalize_metrics(self, metrics: dict) -> dict: ...
-    def calculate_score(self, normalized_metrics: dict) -> float: ...

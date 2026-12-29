@@ -2,13 +2,13 @@
 # See https://pre-commit.com/hooks.html for more hooks
 
 default_language_version:
-  python: python3.9
+  python: python3.12
 
 default_stages: [pre-commit, pre-push]
 
 repos:
 - repo: https://github.com/pre-commit/pre-commit-hooks
-  rev: v5.0.0
+  rev: v6.0.0
   hooks:
   - id: check-yaml
     exclude: ^\.github/
@@ -17,12 +17,8 @@ repos:
   - id: check-toml
   - id: check-ast
   - id: check-added-large-files
-- repo: https://github.com/asottile/add-trailing-comma
-  rev: v3.1.0
-  hooks:
-  - id: add-trailing-comma
 - repo: https://github.com/macisamuele/language-formatters-pre-commit-hooks
-  rev: v2.14.0
+  rev: v2.17.0
   hooks:
   - id: pretty-format-yaml
     args:
@@ -31,29 +27,28 @@ repos:
     - --indent=2
     exclude: ^\.github/
 - repo: https://github.com/igorshubovych/markdownlint-cli
-  rev: v0.44.0
+  rev: v0.50.1
   hooks:
   - id: markdownlint
     args:
     - --fix
     verbose: true
     entry: bash -c 'markdownlint "$@" || true' --
-- repo: https://github.com/pycqa/isort
-  rev: 6.0.0
+- repo: local
   hooks:
-  - id: isort
-    args: ["--settings-file", ".isort.cfg", "--filter-files"]
-    name: isort (python)
-  - id: isort
-    name: isort (cython)
-    types: [cython]
-  - id: isort
-    name: isort (pyi)
-    types: [pyi]
-- repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.9.6
-  hooks:
-  - id: ruff
-    args: [--fix]
+  - id: ruff-check
+    name: ruff check
+    entry: uv run ruff check --fix
+    language: system
+    types_or: [python, pyi]
   - id: ruff-format
-    args: [--line-length=120]
+    name: ruff format
+    entry: uv run ruff format
+    language: system
+    types_or: [python, pyi]
+  - id: ty
+    name: ty check
+    entry: uv run ty check
+    language: system
+    types_or: [python, pyi]
+    pass_filenames: false

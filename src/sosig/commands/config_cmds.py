@@ -42,7 +42,6 @@ def init(
     required_tools = {
         "git": ["git", "--version"],
         "gh": ["gh", "--version"],
-        "wc": ["which", "wc"],
     }
 
     # Check required tools

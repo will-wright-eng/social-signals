@@ -2,6 +2,7 @@ import os
 import csv
 import time
 from typing import List, Optional, Generator
+from functools import lru_cache
 from contextlib import contextmanager
 
 from sqlalchemy import func, text, inspect, create_engine
@@ -14,24 +15,9 @@ from .config import settings
 class Database:
     """Database manager class handling all database operations"""
 
-    _instance = None
-
-    def __new__(cls, db_path: Optional[str] = None):
-        """Implement proper singleton pattern"""
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-        return cls._instance
-
-    def __init__(self, db_path: Optional[str] = None):
-        """Initialize database connection and session maker
-
-        This will only run once due to singleton pattern
-        """
-        if hasattr(self, "engine"):  # Skip if already initialized
-            return
-
+    def __init__(self, db_path: str):
         self.engine = create_engine(
-            db_path if db_path else settings.database.URI,
+            db_path,
             pool_pre_ping=True,
             pool_recycle=3600,
         )
@@ -91,26 +77,12 @@ class Database:
                 "avg_stars": session.query(func.avg(models.Repository.stars)).scalar() or 0,
             }
 
-    def remove_db(self, drop_db: bool = False) -> bool:
-        """Drop the entire database.
-
-        Args:
-            drop_db: If True, drops the entire database file
-
-        Returns:
-            True if operation was successful, False otherwise
-        """
-        if drop_db:
-            try:
-                import os
-
-                db_path = self.engine.url.database
-                self.engine.dispose()  # Close all connections
-                if os.path.exists(db_path):
-                    os.remove(db_path)
-                return True
-            except Exception as e:
-                raise Exception(f"Failed to drop database: {e}")
+    def remove_db(self) -> None:
+        """Delete the database file."""
+        db_path = self.engine.url.database
+        self.engine.dispose()
+        if db_path and os.path.exists(db_path):
+            os.remove(db_path)
 
     def optimize(self) -> None:
         """Optimize database by running VACUUM."""
@@ -225,5 +197,10 @@ class Database:
 
 
 def get_db(db_path: Optional[str] = None) -> Database:
-    """Get or create database instance singleton."""
+    """Get the database at `db_path`, opening each path once per process."""
+    return _open_db(db_path or settings.database.URI)
+
+
+@lru_cache(maxsize=None)
+def _open_db(db_path: str) -> Database:
     return Database(db_path)

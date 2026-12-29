@@ -1,32 +1,33 @@
 import time
+from typing import Optional
 
-from sqlalchemy import Float, Column, String, Integer
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import Mapped, DeclarativeBase, mapped_column
 
 from .interfaces import RepoMetrics
 
-Base = declarative_base()
+
+class Base(DeclarativeBase):
+    pass
 
 
 class Repository(Base):
     __tablename__ = "repositories"
 
-    # Define SQLAlchemy columns explicitly
-    id = Column(Integer, primary_key=True)
-    name = Column(String, nullable=False)
-    path = Column(String, nullable=False)
-    username = Column(String, nullable=True)
-    age_days = Column(Float, nullable=True)
-    update_frequency_days = Column(Float, nullable=True)
-    contributor_count = Column(Integer, nullable=True)
-    stars = Column(Integer, nullable=True)
-    commit_count = Column(Integer, nullable=True)
-    social_signal = Column(Float, nullable=True)
-    last_analyzed = Column(Float, nullable=True)
-    lines_of_code = Column(Integer, nullable=True)
-    open_issues = Column(Integer, nullable=True)
-    group = Column(String, nullable=True)
-    date_created = Column(Float, nullable=False, default=time.time)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    path: Mapped[str]
+    username: Mapped[Optional[str]]
+    age_days: Mapped[Optional[float]]
+    update_frequency_days: Mapped[Optional[float]]
+    contributor_count: Mapped[Optional[int]]
+    stars: Mapped[Optional[int]]
+    commit_count: Mapped[Optional[int]]
+    social_signal: Mapped[Optional[float]]
+    last_analyzed: Mapped[Optional[float]]
+    lines_of_code: Mapped[Optional[int]]
+    open_issues: Mapped[Optional[int]]
+    group: Mapped[Optional[str]]
+    date_created: Mapped[float] = mapped_column(default=time.time)
 
     def __repr__(self) -> str:
         return f"Repository(name={self.name}, social_signal={self.social_signal})"

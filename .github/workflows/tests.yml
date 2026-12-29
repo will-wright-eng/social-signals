@@ -8,16 +8,43 @@ on:
       - 'src/**'
       - 'tests/**'
       - 'pyproject.toml'
+      - 'uv.lock'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
       - 'src/**'
       - 'tests/**'
       - 'pyproject.toml'
+      - 'uv.lock'
       - '.github/workflows/tests.yml'
+  schedule:
+    - cron: '0 9 * * 1'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+
+    - name: Install dependencies
+      run: uv sync --locked
+
+    - name: Lint
+      run: uv run ruff check
+
+    - name: Check formatting
+      run: uv run ruff format --check
+
+    - name: Check types
+      run: uv run ty check
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -27,40 +54,29 @@ jobs:
 
     steps:
     - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0  # Fetch all history for better coverage reporting
-
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v7
-      with:
-        python-version: ${{ matrix.python-version }}
 
     - name: Install uv
       uses: astral-sh/setup-uv@v7
       with:
-        version: "latest"
+        python-version: ${{ matrix.python-version }}
+
+    # The weekly run tests the newest dependency versions, which is what users install
+    - name: Upgrade dependencies
+      if: github.event_name == 'schedule'
+      run: uv lock --upgrade
 
     - name: Install dependencies
-      run: |
-        uv venv
-        source .venv/bin/activate
-        uv pip install -e ".[dev]"
-        uv pip install pytest-cov pytest-mock pytest-xdist
+      run: uv sync --locked
 
     - name: Run tests
-      run: |
-        source .venv/bin/activate
-        # First run tests sequentially to debug any issues
-        PYTHONPATH=$PYTHONPATH:$(pwd)/src pytest tests/ -v --cov=src/sosig --cov-report=xml --cov-report=term-missing
-        # Then run in parallel if sequential tests pass
-        # PYTHONPATH=$PYTHONPATH:$(pwd)/src pytest tests/ -v -n 2
+      run: uv run pytest --cov-report=xml
 
     - name: Upload coverage reports to Codecov
       uses: codecov/codecov-action@v6
       continue-on-error: true
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
-        file: coverage.xml
+        files: coverage.xml
         fail_ci_if_error: false
 
     - name: Store test results

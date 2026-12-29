@@ -1,112 +1,38 @@
 import time
-from typing import List
+from typing import Any, Dict, List, Callable, Optional, NamedTuple
 
-import rich
+import rich.box
 from rich.table import Table
-from rich.console import Console
+from rich.console import Console, JustifyMethod
 from rich.progress import Progress, TextColumn, SpinnerColumn
 
 from ..core.config import Config
 from ..core.interfaces import RepoMetrics
 
 
-class DisplayService:
-    FIELD_LABELS = {
-        "group": {
-            "label": "Group",
-            "format": str,
-            "width": 10,
-            "justify": "left",
-        },
-        "name": {
-            "label": "Repository",
-            "format": str,
-            "width": 30,
-            "justify": "left",
-        },
-        "username": {
-            "label": "Username",
-            "format": str,
-            "width": 20,
-            "justify": "left",
-        },
-        "age_days": {
-            "label": "Age (days)",
-            "format": lambda x: f"{x:.1f}",
-            "width": 10,
-            "justify": "right",
-        },
-        "update_frequency_days": {
-            "label": "Update Freq",
-            "format": lambda x: f"{x:.1f}",
-            "width": 10,
-            "justify": "right",
-        },
-        "contributor_count": {
-            "label": "Contributors",
-            "format": str,
-            "width": 12,
-            "justify": "right",
-        },
-        "stars": {
-            "label": "Stars",
-            "format": str,
-            "width": 8,
-            "justify": "right",
-        },
-        "commit_count": {
-            "label": "Commits",
-            "format": str,
-            "width": 8,
-            "justify": "right",
-        },
-        "social_signal": {
-            "label": "Social Signal",
-            "format": lambda x: f"{x:.1f}",
-            "width": 12,
-            "justify": "right",
-        },
-        "last_analyzed": {
-            "label": "Last Analyzed",
-            "format": lambda x: time.strftime("%Y-%m-%d", time.localtime(x)),
-            "width": 12,
-            "justify": "left",
-        },
-        "date_created": {
-            "label": "Date Created",
-            "format": lambda x: time.strftime("%Y-%m-%d", time.localtime(x)),
-            "width": 12,
-            "justify": "left",
-        },
-        "lines_of_code": {
-            "label": "Lines of Code",
-            "format": str,
-            "width": 12,
-            "justify": "right",
-        },
-        "open_issues": {
-            "label": "Open Issues",
-            "format": str,
-            "width": 10,
-            "justify": "right",
-        },
-        "path": {
-            "label": "Path",
-            "format": str,
-            "width": 40,
-            "justify": "left",
-        },
-    }
+class FieldSpec(NamedTuple):
+    label: str
+    width: int
+    justify: JustifyMethod
+    format: Callable[[Any], str] = str
 
-    TABLE_STYLE = {
-        "show_header": True,
-        "header_style": "bold blue",
-        "show_lines": True,
-        "width": None,
-        "min_width": 80,
-        "box": rich.box.ROUNDED,
-        "padding": (0, 1),
-        "collapse_padding": True,
+
+class DisplayService:
+    FIELD_LABELS: Dict[str, FieldSpec] = {
+        "group": FieldSpec("Group", 10, "left"),
+        "name": FieldSpec("Repository", 30, "left"),
+        "username": FieldSpec("Username", 20, "left"),
+        "age_days": FieldSpec("Age (days)", 10, "right", lambda x: f"{x:.1f}"),
+        "update_frequency_days": FieldSpec("Update Freq", 10, "right", lambda x: f"{x:.1f}"),
+        "contributor_count": FieldSpec("Contributors", 12, "right"),
+        "stars": FieldSpec("Stars", 8, "right"),
+        "commit_count": FieldSpec("Commits", 8, "right"),
+        "social_signal": FieldSpec("Social Signal", 12, "right", lambda x: f"{x:.1f}"),
+        "last_analyzed": FieldSpec("Last Analyzed", 12, "left", lambda x: time.strftime("%Y-%m-%d", time.localtime(x))),
+        "date_created": FieldSpec("Date Created", 12, "left", lambda x: time.strftime("%Y-%m-%d", time.localtime(x))),
+        "lines_of_code": FieldSpec("Lines of Code", 12, "right"),
+        "open_issues": FieldSpec("Open Issues", 10, "right"),
+        "path": FieldSpec("Path", 40, "left"),
     }
 
     def __init__(self):
@@ -120,9 +46,25 @@ class DisplayService:
         """Display a warning message"""
         self.console.print(f"[yellow]{message}[/yellow]")
 
-    def _create_table(self, title: str) -> Table:
-        """Create a consistently styled table"""
-        return Table(title=title, **self.TABLE_STYLE)
+    def _show_repositories(self, title: str, repos: List[RepoMetrics], fields: List[str]) -> None:
+        """Print a table with one row per repository"""
+        table = Table(
+            title=title,
+            show_header=True,
+            header_style="bold blue",
+            show_lines=True,
+            min_width=80,
+            box=rich.box.ROUNDED,
+            padding=(0, 1),
+            collapse_padding=True,
+        )
+        specs = {field: self.FIELD_LABELS[field] for field in fields}
+        for spec in specs.values():
+            table.add_column(spec.label, width=spec.width, justify=spec.justify, no_wrap=True)
+        for repo in repos:
+            table.add_row(*(spec.format(getattr(repo, field)) for field, spec in specs.items()))
+
+        self.console.print(table)
 
     def show_analysis_results(self, results: List[RepoMetrics]) -> None:
         """Display analysis results in a table"""
@@ -141,26 +83,9 @@ class DisplayService:
             "social_signal",
         ]
 
-        table = self._create_table("Repository Analysis Results")
+        self._show_repositories("Repository Analysis Results", results, fields_to_show)
 
-        # Add columns using the complete field configuration
-        for field in fields_to_show:
-            field_config = self.FIELD_LABELS[field]
-            table.add_column(
-                field_config["label"],
-                width=field_config["width"],
-                justify=field_config["justify"],
-                no_wrap=True,
-            )
-
-        # Add rows using the mapping
-        for repo in results:
-            row_data = [self.FIELD_LABELS[field]["format"](getattr(repo, field)) for field in fields_to_show]
-            table.add_row(*row_data)
-
-        self.console.print(table)
-
-    def show_repository_list(self, repos: List[RepoMetrics], fields: List[str] = None) -> None:
+    def show_repository_list(self, repos: List[RepoMetrics], fields: Optional[List[str]] = None) -> None:
         """Display repository list in a table"""
         if not repos:
             self.warn("No repositories found in database")
@@ -179,24 +104,7 @@ class DisplayService:
             "update_frequency_days",
         ]
 
-        table = self._create_table("Analyzed Repositories")
-
-        # Add columns using the complete field configuration
-        for field in fields_to_show:
-            field_config = self.FIELD_LABELS[field]
-            table.add_column(
-                field_config["label"],
-                width=field_config["width"],
-                justify=field_config["justify"],
-                no_wrap=True,
-            )
-
-        # Add rows using the mapping
-        for metrics in repos:
-            row_data = [self.FIELD_LABELS[field]["format"](getattr(metrics, field)) for field in fields_to_show]
-            table.add_row(*row_data)
-
-        self.console.print(table)
+        self._show_repositories("Analyzed Repositories", repos, fields_to_show)
 
     def create_progress(self) -> Progress:
         """Create and return a progress bar"""
@@ -258,24 +166,7 @@ class DisplayService:
             "social_signal",
         ]
 
-        table = self._create_table("Complete Repository Details")
-
-        # Add columns
-        for field in fields_to_show:
-            field_config = self.FIELD_LABELS[field]
-            table.add_column(
-                field_config["label"],
-                width=field_config["width"],
-                justify=field_config["justify"],
-                no_wrap=True,
-            )
-
-        # Add rows
-        for metrics in repos:
-            row_data = [self.FIELD_LABELS[field]["format"](getattr(metrics, field)) for field in fields_to_show]
-            table.add_row(*row_data)
-
-        self.console.print(table)
+        self._show_repositories("Complete Repository Details", repos, fields_to_show)
 
 
 display = DisplayService()

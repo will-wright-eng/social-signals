@@ -53,7 +53,7 @@ class RepositoryService:
 
     def get_all_repositories(self, sort_by: str = "social_signal") -> List[RepoMetrics]:
         """Get all repositories sorted by the specified field"""
-        return [repo.to_metrics() for repo in self.repository_dao.get_all(sort_by=sort_by)]
+        return self.repository_dao.get_all(sort_by=sort_by)
 
     def _analyze_single_repo(
         self,
@@ -64,8 +64,12 @@ class RepositoryService:
         group: Optional[str] = None,
     ) -> RepoMetrics:
         """Analyze a single repository and return its metrics"""
+        cached = None if force else self.analyzer.get_fresh(identifier)
+        if cached:
+            return cached
+
         self._prepare_repository(source_path, target_path)
-        return self.analyzer.analyze_repository(str(target_path), identifier, force_update=force, group=group)
+        return self.analyzer.analyze_repository(str(target_path), identifier, group)
 
     def _prepare_repository(self, source: str, target: Path) -> None:
         """Prepare repository for analysis by copying or cloning"""

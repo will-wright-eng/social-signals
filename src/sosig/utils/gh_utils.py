@@ -2,6 +2,7 @@ import json
 import time
 import subprocess
 from typing import List, Optional
+from pathlib import Path
 
 from ..core.config import settings
 from ..core.logger import log
@@ -9,14 +10,19 @@ from ..core.interfaces import (
     RepoMetrics,
     CommandRunner,
     GitHubAnalyzer,
-    MetricsNormalizer,
 )
 
 
 class GitCommandError(Exception):
     """Raised when a git command fails"""
 
-    def __init__(self, message: str, command: str = None, stderr: str = None, returncode: int = None):
+    def __init__(
+        self,
+        message: str,
+        command: Optional[str] = None,
+        stderr: Optional[str] = None,
+        returncode: Optional[int] = None,
+    ):
         self.command = command
         self.stderr = stderr
         self.returncode = returncode
@@ -30,7 +36,7 @@ class GitCommandError(Exception):
 class GitHubAPIError(Exception):
     """Raised when GitHub API operations fail"""
 
-    def __init__(self, message: str, endpoint: str = None, status_code: int = None):
+    def __init__(self, message: str, endpoint: Optional[str] = None, status_code: Optional[int] = None):
         self.endpoint = endpoint
         self.status_code = status_code
         super().__init__(
@@ -49,7 +55,9 @@ class DefaultCommandRunner(CommandRunner):
                 command,
                 cwd=cwd,
                 capture_output=True,
-                text=True,
+                encoding="utf-8",
+                # Git allows file and author names that are not valid UTF-8
+                errors="surrogateescape",
                 check=True,
             )
             return result.stdout.strip()
@@ -68,13 +76,13 @@ class DefaultCommandRunner(CommandRunner):
             )
 
 
-class GitHubAnalyzerImpl(GitHubAnalyzer, MetricsNormalizer):
+class GitHubAnalyzerImpl(GitHubAnalyzer):
     """Implementation of GitHub repository analyzer"""
 
     def __init__(
         self,
         repo_path: str,
-        command_runner: CommandRunner = None,
+        command_runner: Optional[CommandRunner] = None,
     ):
         self.repo_path = repo_path
         self.command_runner = command_runner or DefaultCommandRunner()
@@ -85,27 +93,21 @@ class GitHubAnalyzerImpl(GitHubAnalyzer, MetricsNormalizer):
     def get_repo_age(self) -> float:
         """Calculate repository age in days"""
         try:
-            first_commit_date = self.command_runner.run_command(
+            root_commit_dates = self.command_runner.run_command(
                 [
                     "git",
                     "log",
-                    "--reverse",
                     "--format=%ct",
                     "--max-parents=0",
-                    "--max-count=1",
                 ],
                 self.repo_path,
-            )
-            log.debug(f"Raw first commit date output: {first_commit_date!r}")
+            ).splitlines()
 
-            # Strip whitespace and newlines
-            first_commit_date = first_commit_date.strip()
-
-            if not first_commit_date:
+            if not root_commit_dates:
                 log.warning(f"No commit dates found for repository: {self.repo_path}")
                 return 0.0
 
-            creation_timestamp = float(first_commit_date)
+            creation_timestamp = min(float(date) for date in root_commit_dates)
             current_timestamp = time.time()
             age_days = (current_timestamp - creation_timestamp) / (24 * 3600)
 
@@ -202,25 +204,22 @@ class GitHubAnalyzerImpl(GitHubAnalyzer, MetricsNormalizer):
     def get_lines_of_code(self) -> int:
         """Get total lines of code in the repository"""
         try:
-            # Use a simpler command that doesn't rely on pipes
-            files_output = self.command_runner.run_command(
-                ["git", "ls-files"],
-                self.repo_path,
-            )
-            total_lines = 0
-            for file in files_output.splitlines():
-                try:
-                    lines = self.command_runner.run_command(
-                        ["wc", "-l", file],
-                        self.repo_path,
-                    )
-                    total_lines += int(lines.split()[0])
-                except (ValueError, IndexError, GitCommandError):
-                    continue
-            return total_lines
+            files = self.command_runner.run_command(["git", "ls-files", "-z"], self.repo_path).split("\0")
+            return sum(self._count_text_lines(Path(self.repo_path, file)) for file in files if file)
         except Exception as e:
             log.warning(f"Could not fetch lines of code: {str(e)}")
             return 0
+
+    @staticmethod
+    def _count_text_lines(path: Path) -> int:
+        # A tracked symlink can point anywhere on the host, including devices
+        if path.is_symlink():
+            return 0
+        try:
+            content = path.read_bytes()
+        except OSError:
+            return 0
+        return 0 if b"\0" in content[:8192] else content.count(b"\n")
 
     def get_open_issues(self) -> int:
         """Get number of open issues using GitHub CLI"""
@@ -253,7 +252,9 @@ class GitHubAnalyzerImpl(GitHubAnalyzer, MetricsNormalizer):
             - min(
                 metrics["update_frequency"] / self.normalizers["max_update_frequency_days"],
                 1.0,
-            ),
+            )
+            if metrics["commit_count"] >= 2
+            else 0.0,
             "contributors": min(
                 metrics["contributor_count"] / self.normalizers["max_contributors"],
                 1.0,
